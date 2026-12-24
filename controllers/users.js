@@ -35,6 +35,10 @@ userRouter.post('/', async (request, response) => {
     }else{
 
         const website_url = process.env.KAIJU_URL;
+
+        //Si ya existe pero no está verificado, se actualiza con los datos nuevos:
+        const usuario = existente || new User();
+        const codigo = usuario.crearCodigo();
         
         //*FUNCION PARA MANDAR CORREOS:
         async function mandarCorreo() {
@@ -45,8 +49,8 @@ userRouter.post('/', async (request, response) => {
               subject: "Verifica tu correo", 
               text: `Bienvenid@ ${name}!
                 Verifica tu correo electrónico para que puedas iniciar sesión en nuestro sistema correctamente.
-                Por favor dale click al siguiente enlace:
-                
+                Por favor abre el siguiente enlace (vence en 24 horas):
+                ${website_url}/api/users/confirm/${codigo}
               `,
               html: `<p><b>Bienvenid@ ${name}!</b>
                 <br>
@@ -54,7 +58,9 @@ userRouter.post('/', async (request, response) => {
                 <br>
                 Por favor dale click al siguiente enlace para poder verificar tu cuenta:
                 <br>
-                <a href="${website_url}/api/users/confirm/${email}" target="_blank">Autenticar tu cuenta</a>
+                <a href="${website_url}/api/users/confirm/${codigo}" target="_blank">Autenticar tu cuenta</a>
+                <br>
+                El enlace vence en 24 horas.
                 </p>
               `, 
             });
@@ -72,9 +78,6 @@ userRouter.post('/', async (request, response) => {
 
 
         //*GUARDAR EL USUARIO EN LA BD:
-        //Si ya existe pero no está verificado, se actualiza con los datos nuevos:
-        let usuario = existente || new User();
-
         usuario.name = name;
 
         usuario.email = email;
@@ -101,37 +104,35 @@ userRouter.post('/', async (request, response) => {
 });
 
 
-//*VALIDAR EL REGISTRO:
-userRouter.get('/confirm/:email', async (req,res) => {
+//*CONFIRMAR EL CORREO (registro o cambio de correo):
+userRouter.get('/confirm/:codigo', async (req,res) => {
 
   try {
 
-    //Obtener los parametros de la ruta:
-    const { email } = req.params;
-
-    console.log(email)
-
-    //Verificar la existencia del usuario:
-    const usuario = await User.findOne({email: email});
+    const usuario = await User.buscarPorCodigo(req.params.codigo);
 
     if(!usuario){
 
-      res.send('Error: El usuario no existe');
-
-    }else if(usuario.verified){
-
-      res.send('Error: El usuario ya está verificado');
-
-    }else{
-
-      //Actualizar usuario:
-      const actualizarUser = await User.findOneAndUpdate({email: email}, {verified: true});
-      await actualizarUser.save();
-
-      //Redireccionar a página "confirmar":
-      return res.redirect('/confirmar');
+      return res.status(400).send('El enlace no es válido, ya se usó o venció. Si todavía no ha confirmado su cuenta, regístrese de nuevo con el mismo correo para recibir otro enlace.');
 
     }
+
+    if(usuario.emailNuevo){
+
+      if(await User.exists({email: usuario.emailNuevo})) return res.status(400).send('Error: El correo ya está registrado');
+
+      usuario.email = usuario.emailNuevo;
+
+    }
+
+    usuario.verified = true;
+    usuario.emailNuevo = undefined;
+    usuario.codigoHash = undefined;
+    usuario.codigoExpira = undefined;
+
+    await usuario.save();
+
+    return res.redirect('/confirmar');
 
   } catch (error) {
 
@@ -357,24 +358,59 @@ userRouter.post('/edit-user', apiCliente, async (req, res) => {
 
       }else{
 
-        const actualizarUser = await User.findOneAndUpdate({_id: req.usuario.id}, {name: name, email: email, telefono: telefono});
+        const actualizarUser = req.usuario;
+        const correo = email ? String(email).trim().toLowerCase() : actualizarUser.email;
+        const cambiaCorreo = correo !== actualizarUser.email;
 
-        await actualizarUser.save();
+        if(cambiaCorreo){
 
-        if(password){
+          if(await User.exists({email: correo})) return res.status(400).json({error:'El correo ya está registrado'});
 
-          actualizarUser.setPassword(password);
+          //El correo no cambia hasta que se confirme desde el enlace:
+          const codigo = actualizarUser.crearCodigo();
+          const enlace = `${process.env.KAIJU_URL}/api/users/confirm/${codigo}`;
 
-          await actualizarUser.save();
+          actualizarUser.emailNuevo = correo;
+
+          try{
+
+            await transporter.sendMail({
+              from: `Kaiju Sushi-Bar ${process.env.EMAIL}`,
+              to: correo,
+              subject: "Confirma tu nuevo correo",
+              text: `Para usar este correo en tu cuenta de Kaiju Sushi-Bar abre el siguiente enlace (vence en 24 horas): ${enlace}`,
+              html: `<p>Para usar este correo en tu cuenta de Kaiju Sushi-Bar dale click al siguiente enlace:
+                <br>
+                <a href="${enlace}" target="_blank">Confirmar correo</a>
+                <br>
+                El enlace vence en 24 horas. Si no fuiste tú, ignora este mensaje.
+                </p>
+              `,
+            });
+
+          }catch(error){
+
+            console.error(error);
+            return res.status(500).json({error:'No se pudo enviar el correo de confirmación, intente más tarde'});
+
+          }
 
         }
+
+        if(name) actualizarUser.name = name;
+
+        if(telefono !== undefined) actualizarUser.telefono = telefono;
+
+        if(password) actualizarUser.setPassword(password);
+
+        await actualizarUser.save();
 
         //Cookie del usuario:
         const token = crearToken(actualizarUser.id);
         res.cookie('jwt', token, { httpOnly: true, maxAge: maxAge * 1000 });
 
         //NOTIFICACION:
-        return res.status(200).json({message:'Se ha actualizado el usuario correctamente'});
+        return res.status(200).json({message: cambiaCorreo ? 'Datos guardados. Confirme el nuevo correo desde el enlace que le enviamos' : 'Se ha actualizado el usuario correctamente'});
 
       }
 

@@ -21,6 +21,13 @@ const userSchema = new mongoose.Schema({
     verified: {
         type: Boolean,
         default: false
+    },
+    //Confirmación del correo (se guarda el hash del código, no el código):
+    codigoHash: String,
+    codigoExpira: Date,
+    emailNuevo: {
+        type: String,
+        lowercase: true
     }
 }, {timestamps: true});
 
@@ -41,9 +48,37 @@ userSchema.set('toJSON', {
         delete returnObject.hash;
 
         delete returnObject.salt;
+
+        delete returnObject.codigoHash;
+
+        delete returnObject.codigoExpira;
+
+        delete returnObject.emailNuevo;
     }
 
 });
+
+const hashCodigo = codigo => crypto.createHash('sha256').update(String(codigo)).digest('hex');
+
+//CREAR EL CODIGO PARA CONFIRMAR EL CORREO (vence en 24 horas):
+userSchema.methods.crearCodigo = function () {
+
+    const codigo = crypto.randomBytes(32).toString('hex');
+
+    this.codigoHash = hashCodigo(codigo);
+
+    this.codigoExpira = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    return codigo;
+
+};
+
+//BUSCAR AL USUARIO POR EL CODIGO:
+userSchema.statics.buscarPorCodigo = function (codigo) {
+
+    return this.findOne({codigoHash: hashCodigo(codigo), codigoExpira: {$gt: new Date()}});
+
+};
 
 //FUNCION PARA ENCRIPTAR EL PASSWORD
 userSchema.methods.setPassword = function (password) {
