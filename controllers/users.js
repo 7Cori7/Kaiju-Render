@@ -14,14 +14,17 @@ const crearToken = (id) => {
 userRouter.post('/', async (request, response) => {
     
     const { name, email, password, cliente } = request.body
-    console.log(name, email, password, cliente);
 
     if(!name || !email || !password){
 
         //NOTIFICACION DE ERROR:
         return response.status(400).json({error:'Todos los campos son requeridos'});
 
-    }else if(await User.findOne({email: email})){
+    }
+
+    const existente = await User.findOne({email: email});
+
+    if(existente && existente.verified){
 
       return response.status(400).json({error:'El correo ya está registrado'});
 
@@ -65,7 +68,8 @@ userRouter.post('/', async (request, response) => {
 
 
         //*GUARDAR EL USUARIO EN LA BD:
-        let usuario = new User();
+        //Si ya existe pero no está verificado, se actualiza con los datos nuevos:
+        let usuario = existente || new User();
 
         usuario.name = name;
 
@@ -77,8 +81,6 @@ userRouter.post('/', async (request, response) => {
 
         async function guardarUser(){
           await usuario.save();
-          const usuarios = await User.find();
-          console.log(usuarios)
         };
 
         try{
@@ -141,8 +143,6 @@ userRouter.post('/login', async (req,res) => {
 
   const {email, password} = req.body;
 
-  console.log(email, password)
-
   try{
 
     //EXTRAER DE LA BD:
@@ -169,8 +169,6 @@ userRouter.post('/login', async (req,res) => {
         //comprobar si es user o admin
         if( usuario.cliente ){
 
-          console.log(usuario)
-          
           //Cookie del usuario:
           const token = crearToken(usuario.id);
           res.cookie('jwt', token, { httpOnly: true, maxAge: maxAge * 1000 });
