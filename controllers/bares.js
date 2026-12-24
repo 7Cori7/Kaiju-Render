@@ -84,7 +84,7 @@ barRouter.post('/', async (req, res) => {
 
         };
 
-        guardarBar().catch(console.error);
+        await guardarBar().catch(console.error);
 
         return res.status(200).json({message:'Se creo el nuevo producto con exito!'});
 

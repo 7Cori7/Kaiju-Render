@@ -3,7 +3,7 @@ const contactosRouter = require('express').Router();
 const transporter = require('../helpers/mailer');
 
 
-contactosRouter.post('/', (request,response) => {
+contactosRouter.post('/', async (request,response) => {
     
     const {nombre,correo,asunto,mensaje} = request.body;
 
@@ -48,7 +48,7 @@ contactosRouter.post('/', (request,response) => {
             console.log("Se envió el correo de forma exitosa!", info.messageId);
         };
 
-        main().catch(console.error);
+        await main().catch(console.error);
 
         //*FUNCION PARA RECIBIR EL MENSAJE:
         async function mensajeContacto(){
@@ -78,7 +78,7 @@ contactosRouter.post('/', (request,response) => {
           });
           console.log("Se envió el mensaje del contacto!", msj.messageId);
         };
-        mensajeContacto().catch(console.error);
+        await mensajeContacto().catch(console.error);
 
         //Notificación:
         return response.status(200).json({message:'Se ha enviado su mensaje'});
@@ -87,7 +87,7 @@ contactosRouter.post('/', (request,response) => {
     
 });
 
-contactosRouter.post('/mensaje', (req,res) => {
+contactosRouter.post('/mensaje', async (req,res) => {
 
   const {nombre,correo,asunto,cuerpo} = req.body;
 
@@ -118,7 +118,7 @@ contactosRouter.post('/mensaje', (req,res) => {
         console.log("Se envió el correo de forma exitosa!", info.messageId);
       };
 
-      main().catch(console.error);
+      await main().catch(console.error);
 
       return res.status(200).json({message:'Se envió el mensaje correctamente'});
 

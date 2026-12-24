@@ -63,7 +63,7 @@ reservacionRouter.post('/', async (request,response) => {
             await nuevaReservacion.save();
 
         };
-        guardarReserva().catch(console.error);
+        await guardarReserva().catch(console.error);
 
 
           //*se envía un correo al cliente:
@@ -148,7 +148,7 @@ reservacionRouter.post('/', async (request,response) => {
 
               console.log("Se envió el correo de forma exitosa!", info.messageId);
           };
-          main().catch(console.error);
+          await main().catch(console.error);
 
 
           return response.status(200).json({message:'Se ha creado su reservación de forma exitosa!'});

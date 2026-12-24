@@ -166,7 +166,7 @@ menuRouter.post('/', async (request,response) => {
             console.log(productos)
         };
 
-        guardarProducto().catch(console.error);
+        await guardarProducto().catch(console.error);
 
         return response.status(200).json({message:'Se creo el nuevo producto con exito!'});
 

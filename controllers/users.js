@@ -55,7 +55,13 @@ userRouter.post('/', async (request, response) => {
             console.log("Se envió el correo de forma exitosa!", info.messageId);
         };
 
-        mandarCorreo().catch(console.error);
+        //Si el correo falla no se guarda el usuario, para que pueda intentarlo de nuevo:
+        try{
+          await mandarCorreo();
+        }catch(error){
+          console.error(error);
+          return response.status(500).json({error:'No se pudo enviar el correo de verificación, intente más tarde'});
+        }
 
 
         //*GUARDAR EL USUARIO EN LA BD:
@@ -75,7 +81,12 @@ userRouter.post('/', async (request, response) => {
           console.log(usuarios)
         };
 
-        guardarUser().catch(console.error);
+        try{
+          await guardarUser();
+        }catch(error){
+          console.error(error);
+          return response.status(500).json({error:'Error al guardar el usuario'});
+        }
 
         //NOTIFICACION:
         return response.status(200).json({message:'Se ha enviado un correo para verificar su usuario'});

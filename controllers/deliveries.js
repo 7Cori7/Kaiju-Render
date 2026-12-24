@@ -41,7 +41,7 @@ deliveryRouter.post('/', async (req, res) => {
                 await pedidoDelivery.save();
 
             };
-            guardarPedido().catch(console.error);
+            await guardarPedido().catch(console.error);
 
             //Borrar la cookie del pedido y del carrito:
             res.cookie('pedido', '', {maxAge: 1});
@@ -88,7 +88,7 @@ deliveryRouter.post('/', async (req, res) => {
 
                     console.log("Se envió el correo de forma exitosa!", info.messageId);
                 };
-                main().catch(console.error);
+                await main().catch(console.error);
                 
             };
 
@@ -145,7 +145,7 @@ deliveryRouter.post('/', async (req, res) => {
 
                 console.log("Se envió el correo de forma exitosa!", info.messageId);
             };
-            main().catch(console.error);
+            await main().catch(console.error);
 
             return res.status(200).json({ok:true, data:usuario.name, message:'Se ha realizado su pedido correctamente!'});
 
