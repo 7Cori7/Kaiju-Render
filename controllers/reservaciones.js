@@ -142,7 +142,7 @@ reservacionRouter.post('/', async (request,response) => {
                   ¿Ya eres cliente miembro?
                   <br>
                   <br>
-                  Si todavía no lo eres, <a href="https://kaiju-sushi-bar.onrender.com/signup/" target="_blank">Regístrate</a> en nuestra plataforma para obtener aún más beneficios como consumidor
+                  Si todavía no lo eres, <a href="${website_url}/signup/" target="_blank">Regístrate</a> en nuestra plataforma para obtener aún más beneficios como consumidor
                   </p>
                 `, 
               });

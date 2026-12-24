@@ -41,7 +41,7 @@ contactosRouter.post('/', async (request,response) => {
                 <br>
                 Regístrate haciendo click en el siguiente link:
                 <br>
-                <a href="http://localhost:4000/signin/">Regístrate!</a>
+                <a href="${process.env.KAIJU_URL}/signup/">Regístrate!</a>
                 </p>
               `, 
             });

@@ -36,7 +36,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     
             images: {
                 QR: `https://api.qrserver.com/v1/create-qr-code/?data=${id}&size=100x100`,
-                logo: 'https://kaiju-sushi-bar.onrender.com/imagenes/Logo2.png'
+                logo: `${window.location.origin}/imagenes/Logo2.png`
             },
     
             }
