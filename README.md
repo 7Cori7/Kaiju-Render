@@ -69,11 +69,7 @@ PROCESO DE HACER RESERVACIONES:
 6. Si el cliente no se presenta a su reservación, esta se borrará automáticamente, o puede ser borrada manualmente por el admin.
 
 
-Sitio web en render:
-https://kaiju-sushi-bar.onrender.com/
-
-
-Sitio web en vercel:
+Sitio web:
 https://kaiju-sushi.vercel.app/
 
 Que te diviertas! 🦑
