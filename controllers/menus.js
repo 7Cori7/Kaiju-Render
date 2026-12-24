@@ -1,5 +1,6 @@
 const menuRouter = require('express').Router();
 const Menu = require('../models/menu');
+const { apiAdmin } = require('../middleware/authMiddleware');
 
 
 
@@ -137,7 +138,7 @@ menuRouter.get('/categ/postres', async (req, res) => {
 
 
 //*CREAR PRODUCTO:
-menuRouter.post('/', async (request,response) => {
+menuRouter.post('/', apiAdmin, async (request,response) => {
 
     //requerir del front:
     const { nombre, precio, categoria, ingredientes, imagen } = request.body;
@@ -177,7 +178,7 @@ menuRouter.post('/', async (request,response) => {
 
 
 //*ELIMINAR PRODUCTO:
-menuRouter.post('/delete', async (req, res) => {
+menuRouter.post('/delete', apiAdmin, async (req, res) => {
 
     const { id } = req.body;
 
@@ -199,7 +200,7 @@ menuRouter.post('/delete', async (req, res) => {
 
 
 //*EDITAR PRODUCTO:
-menuRouter.post('/edit', async (req,res) => {
+menuRouter.post('/edit', apiAdmin, async (req,res) => {
     
     const {nombre, precio, categoria, ingredientes, imagen, id} = req.body;
     

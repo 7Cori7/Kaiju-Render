@@ -3,6 +3,7 @@ const userRouter = require('express').Router();
 const transporter = require('../helpers/mailer');
 const User = require('../models/user');
 const jwt = require('jsonwebtoken');
+const { apiCliente, apiAdmin, apiSesion, obtenerCliente, obtenerAdmin } = require('../middleware/authMiddleware');
 
 //*FUNCION PARA CREAR TOKEN DE JWT:
 const maxAge = 3 * 24 * 60 * 60;
@@ -13,7 +14,7 @@ const crearToken = (id) => {
 //*REGISTRAR USUARIO:
 userRouter.post('/', async (request, response) => {
     
-    const { name, email, password, cliente } = request.body
+    const { name, email, password } = request.body
 
     if(!name || !email || !password){
 
@@ -21,6 +22,9 @@ userRouter.post('/', async (request, response) => {
         return response.status(400).json({error:'Todos los campos son requeridos'});
 
     }
+
+    //Solo un admin puede crear otro admin:
+    const cliente = !(request.body.cliente === false && await obtenerAdmin(request));
 
     const existente = await User.findOne({email: email});
 
@@ -225,81 +229,46 @@ userRouter.get('/cerrar', (req, res) => {
 
 
 //*OBTENER EL USUARIO(cookie):
-userRouter.get('/galleta', (req, res, next) => {
+userRouter.get('/galleta', async (req, res, next) => {
 
-  const token = req.cookies.jwt;
+  try{
 
-  if(token){
+    const user = await obtenerCliente(req);
 
-    jwt.verify(token, process.env.SECRET_JWT, async (error, decodedToken) => {
+    if(!user) return next();
 
-        if(error){
+    return res.status(200).json({ ok: true, data: user });
 
-            console.log(error.message)
-            res.locals.user = null;
-            next();
+  }catch(error){
 
-        }else{
-
-            console.log(decodedToken)
-            const user = await User.findById(decodedToken.id);
-            if(user.verified){
-              res.status(200).json({ ok: true, data: user });
-            }
-            
-
-        }
-
-    });
-
-  }else{
-
-      res.locals.user = null;
-      next();
+    return res.status(400).json({error:'Hubo un error'});
 
   }
-
 
 });
 
 
 //*OBTENER ADMIN(cookie):
-userRouter.get('/ikka', (req, res, next) => {
+userRouter.get('/ikka', async (req, res, next) => {
 
-  const token = req.cookies.squid;
+  try{
 
-  if(token){
+    const user = await obtenerAdmin(req);
 
-    jwt.verify(token, process.env.SECRET_JWT, async (error, decodedToken) => {
+    if(!user) return next();
 
-        if(error){
+    return res.status(200).json({ ok: true, data: user.name });
 
-            console.log(error.message)
-            res.locals.user = null;
-            next();
+  }catch(error){
 
-        }else{
-
-            console.log(decodedToken)
-            const user = await User.findById(decodedToken.id);
-            res.status(200).json({ ok: true, data: user.name });
-
-        }
-
-    });
-
-  }else{
-
-      res.locals.user = null;
-      next();
+    return res.status(400).json({error:'Hubo un error'});
 
   }
-
 
 });
 
 //*OBTENER ADMIN:
-userRouter.get('/ikka-list', async (req, res) => {
+userRouter.get('/ikka-list', apiAdmin, async (req, res) => {
 
   try{
 
@@ -316,7 +285,7 @@ userRouter.get('/ikka-list', async (req, res) => {
 });
 
 //*EDITAR ADMIN:
-userRouter.post('/edit-ikka', async (req, res) => {
+userRouter.post('/edit-ikka', apiAdmin, async (req, res) => {
 
   try{
 
@@ -328,7 +297,7 @@ userRouter.post('/edit-ikka', async (req, res) => {
 
     }else{
 
-      const actualizarAdmin = await User.findOneAndUpdate({_id: id}, {name: name, email: email});
+      const actualizarAdmin = await User.findOneAndUpdate({_id: String(id), cliente: false}, {name: name, email: email});
 
       await actualizarAdmin.save();
 
@@ -359,7 +328,7 @@ userRouter.post('/edit-ikka', async (req, res) => {
 
 
 //*OBTENER LISTA DE USUARIOS:
-userRouter.get('/lista-users', async (req,res) => {
+userRouter.get('/lista-users', apiAdmin, async (req,res) => {
 
   try{
 
@@ -376,11 +345,11 @@ userRouter.get('/lista-users', async (req,res) => {
 });
 
 //*EDITAR USUARIO:
-userRouter.post('/edit-user', async (req, res) => {
+userRouter.post('/edit-user', apiCliente, async (req, res) => {
 
     try{
 
-      const { name, email, password, telefono, id } = req.body;
+      const { name, email, password, telefono } = req.body;
 
       if(!name && !email && !password && !telefono){
 
@@ -388,7 +357,7 @@ userRouter.post('/edit-user', async (req, res) => {
 
       }else{
 
-        const actualizarUser = await User.findOneAndUpdate({_id: id}, {name: name, email: email, telefono: telefono});
+        const actualizarUser = await User.findOneAndUpdate({_id: req.usuario.id}, {name: name, email: email, telefono: telefono});
 
         await actualizarUser.save();
 
@@ -420,9 +389,10 @@ userRouter.post('/edit-user', async (req, res) => {
 
 
 //*ELIMINAR USUARIO:
-userRouter.post('/eliminar-user', async (req,res) => {
+userRouter.post('/eliminar-user', apiSesion, async (req,res) => {
 
-  const { id } = req.body;
+  //El cliente solo puede eliminar su propia cuenta:
+  const id = req.admin ? String(req.body.id) : req.usuario.id;
 
   try{
 

@@ -1,6 +1,7 @@
 const barRouter = require('express').Router();
 const { async } = require('postcss-js');
 const Bar = require('../models/bar');
+const { apiAdmin } = require('../middleware/authMiddleware');
 
 
 //*IMPRIMIR LISTA DE PRODUCTOS BAR:
@@ -60,7 +61,7 @@ barRouter.get('/categ/vino', async (req, res) => {
 
 
 //*CREAR PRODUCTO BAR:
-barRouter.post('/', async (req, res) => {
+barRouter.post('/', apiAdmin, async (req, res) => {
 
     const {nombre, precio, categoria, ingredientes} = req.body;
 
@@ -94,7 +95,7 @@ barRouter.post('/', async (req, res) => {
 
 
 //*ELIMINAR PRODUCTO BAR:
-barRouter.post('/delete', async (req,res) => {
+barRouter.post('/delete', apiAdmin, async (req,res) => {
     const { id } = req.body;
 
     try{
@@ -114,7 +115,7 @@ barRouter.post('/delete', async (req,res) => {
 
 
 //*EDITAR PRODUCTO BAR:
-barRouter.post('/edit', async (req, res) => {
+barRouter.post('/edit', apiAdmin, async (req, res) => {
 
     const {nombre, precio, categoria, ingredientes, id} = req.body;
 

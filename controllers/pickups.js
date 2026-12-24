@@ -1,20 +1,20 @@
 //*CONTROLADOR DE PEDIDOS PICK-UP
 const pickupRouter = require('express').Router();
 const Pickup = require('../models/pickup');
-const User = require('../models/user');
+const { apiCliente, apiAdmin, apiSesion } = require('../middleware/authMiddleware');
 const transporter = require('../helpers/mailer');
 const { v4 } = require('uuid');
 
 
 //*GUARDAR PEDIDO PICK-UP EN LA BD:
-pickupRouter.post('/', async (req, res) => {
+pickupRouter.post('/', apiCliente, async (req, res) => {
 
 
     try{
 
-        const {pedido, cliente, fecha, hora, destino, total, formaPago, estado, referencia, bolivares} = req.body;
+        const {pedido, fecha, hora, destino, total, formaPago, estado, referencia, bolivares} = req.body;
 
-        if(!pedido || !cliente || !fecha || !hora || !destino || !total || !formaPago || !estado){
+        if(!pedido || !fecha || !hora || !destino || !total || !formaPago || !estado){
 
             return res.status(400).json({error:'Error! Faltan datos'});
 
@@ -32,9 +32,8 @@ pickupRouter.post('/', async (req, res) => {
 
             const code = v4();
 
-            const usuario = await User.findOne({_id: cliente});
-
-            console.log(usuario)
+            //El cliente siempre es el de la sesión:
+            const usuario = req.usuario;
 
             const pedidoPickup = new Pickup({pedido: pedido, cliente: {nombre: usuario.name, correo: usuario.email, id: usuario.id}, fecha: fecha, hora: hora, destino: destino, total: total, formaPago: formaPago, code: code, estado: estado});
 
@@ -178,11 +177,11 @@ pickupRouter.post('/', async (req, res) => {
 
 
 //*OBTENER LISTA DE PEDIDOS:
-pickupRouter.get('/lista', async (req, res) => {
+pickupRouter.get('/lista', apiSesion, async (req, res) => {
 
     try{
 
-        const lista = await Pickup.find();
+        const lista = await Pickup.find(req.admin ? {} : {'cliente.id': req.usuario.id});
 
         return res.status(200).json({ok: true, data: lista});
 
@@ -195,7 +194,7 @@ pickupRouter.get('/lista', async (req, res) => {
 });
 
 //*BORRAR EL PEDIDO:
-pickupRouter.post('/delete', async (req, res) => {
+pickupRouter.post('/delete', apiAdmin, async (req, res) => {
 
     const {id} = req.body;
 
@@ -212,6 +211,30 @@ pickupRouter.post('/delete', async (req, res) => {
     }
 
 });
+
+//*Datos para descargar el PDF (se necesita el código que se envió por correo):
+pickupRouter.get('/pdf/:code', async (req, res) => {
+
+    try{
+
+        const pedido = await Pickup.findOne({code: String(req.params.code)});
+
+        if(!pedido){
+
+            return res.status(404).json({error:'No se encontraron los datos'});
+
+        }
+
+        return res.status(200).json({ok: true, data: pedido});
+
+    }catch(error){
+
+        return res.status(400).json({error:'Hubo un error'});
+
+    }
+
+});
+
 
 //*Datos QR:
 pickupRouter.get('/data/:code', async (req, res) => {
@@ -266,7 +289,7 @@ pickupRouter.get('/data/:code', async (req, res) => {
 
                             <div class="w-full flex justify-center items-center azul py-3 px-10 rounded-3xl hover:bg-teal-300 cursor-pointer transition ease-in-out delay-150 duration-300">
 
-                            <a href="/descarga-pickup/?id=${pedido.id}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
+                            <a href="/descarga-pickup/?code=${pedido.code}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
 
                             </div>
 
@@ -301,7 +324,7 @@ pickupRouter.get('/data/:code', async (req, res) => {
 });
 
 //*SCANEAR QR Y ACTUALIZAR PEDIDO:
-pickupRouter.post('/scan', async (req, res) => {
+pickupRouter.post('/scan', apiAdmin, async (req, res) => {
 
     try{
 

@@ -32,4 +32,4 @@ const requireDB = async (req, res, next) => {
 
 };
 
-module.exports = { requireDB };
+module.exports = { conectarDB, requireDB };

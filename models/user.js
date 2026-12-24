@@ -38,7 +38,9 @@ userSchema.set('toJSON', {
         //borrar version 
         delete returnObject.__v;
 
-        delete returnObject.passwordHash;
+        delete returnObject.hash;
+
+        delete returnObject.salt;
     }
 
 });

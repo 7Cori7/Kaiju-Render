@@ -2,15 +2,11 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     const parametroURL = new URLSearchParams(window.location.search);
 
-    const idPedido = parametroURL.get('id');
+    const code = parametroURL.get('code');
 
-    const listaPedidos = await axios.get('/api/pickups/lista');
+    const respuesta = await axios.get(`/api/pickups/pdf/${encodeURIComponent(code)}`);
 
-    const pedidosLista = listaPedidos.data.data;
-
-    const userPedido = pedidosLista.filter(i => i.id === idPedido);
-
-    const {cliente, pedido, fecha, hora, destino, formaPago, total, id} = userPedido[0];
+    const {cliente, pedido, fecha, hora, destino, formaPago, total, id} = respuesta.data.data;
 
     var body = [];
 

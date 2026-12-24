@@ -2,17 +2,11 @@ window.addEventListener('DOMContentLoaded', async () => {
 
     const parametroURL = new URLSearchParams(window.location.search);
 
-    const idReserva = parametroURL.get('id');
+    const code = parametroURL.get('code');
 
-    const listaReservas = await axios.get('/api/reservaciones/lista');
+    const respuesta = await axios.get(`/api/reservaciones/pdf/${encodeURIComponent(code)}`);
 
-    const reservasLista = listaReservas.data.data;
-
-    const userReserva = reservasLista.filter(i => i.id === idReserva);
-
-    const {cliente, fecha, hora, mesa, cantidad, salida, id} = userReserva[0];
-
-    console.log(userReserva[0])
+    const {cliente, fecha, hora, mesa, cantidad, salida, id} = respuesta.data.data;
 
     var docDefinition = {
 

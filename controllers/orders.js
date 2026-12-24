@@ -1,6 +1,7 @@
 const ordersRouter = require('express').Router();
 const base = "https://api-m.sandbox.paypal.com";
 const { v4 } = require('uuid');
+const { apiCliente } = require('../middleware/authMiddleware');
 
 
 //*FUNCIONES:
@@ -105,7 +106,7 @@ async function handleResponse(response) {
 
 //*RUTAS:
 //Para enviar la nueva orden:
-ordersRouter.post('/', async (req, res) => {
+ordersRouter.post('/', apiCliente, async (req, res) => {
     try {
       
       const { cart, total } = req.body;
@@ -121,7 +122,7 @@ ordersRouter.post('/', async (req, res) => {
 });
 
 //Para capturar la orden:
-ordersRouter.post('/:orderID/capture', async (req, res) => {
+ordersRouter.post('/:orderID/capture', apiCliente, async (req, res) => {
     try {
 
       const { orderID } = req.params;

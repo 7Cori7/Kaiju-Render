@@ -2,6 +2,7 @@
 const reservacionRouter = require('express').Router();
 const transporter = require('../helpers/mailer');
 const Reservacion = require('../models/reservacion');
+const { apiAdmin, apiSesion } = require('../middleware/authMiddleware');
 const { v4 } = require('uuid');
 
 //*CREAR NUEVA RESERVACIÓN:
@@ -165,11 +166,11 @@ reservacionRouter.post('/', async (request,response) => {
 
 
 //*OBTENER LISTA DE RESERVACIONES:
-reservacionRouter.get('/lista', async (request, response) => {
+reservacionRouter.get('/lista', apiSesion, async (request, response) => {
 
   try{
 
-    const lista = await Reservacion.find().sort({fecha: 1});
+    const lista = await Reservacion.find(request.admin ? {} : {correo: request.usuario.email}).sort({fecha: 1});
 
     return response.status(200).json({ok: true, data: lista});
 
@@ -183,16 +184,35 @@ reservacionRouter.get('/lista', async (request, response) => {
 });
 
 
+//*OBTENER LAS MESAS OCUPADAS DE UNA FECHA (público, sin datos de los clientes):
+reservacionRouter.get('/ocupadas', async (req, res) => {
+
+  try{
+
+    const reservas = await Reservacion.find({fecha: String(req.query.fecha)});
+
+    return res.status(200).json({ok: true, data: reservas.map(({fecha, hora, salida, mesa}) => ({fecha, hora, salida, mesa}))});
+
+  }catch(error){
+
+    return res.status(400).json({error:'Hubo un error'});
+
+  }
+
+});
+
+
 //*Borrar Reservación:
-reservacionRouter.post('/delete', async (req,res) => {
+reservacionRouter.post('/delete', apiSesion, async (req,res) => {
 
   const {id} = req.body;
 
   try {
 
-    const reserva = await Reservacion.deleteOne({_id: id});
+    //El cliente solo puede borrar sus propias reservaciones:
+    const reserva = await Reservacion.deleteOne(req.admin ? {_id: String(id)} : {_id: String(id), correo: req.usuario.email});
 
-    console.log(reserva);
+    if(reserva.deletedCount === 0) return res.status(404).json({error:'La reservación no existe'});
 
     return res.status(200).json({message:'Se eliminó la reservación con exito'})
     
@@ -201,6 +221,30 @@ reservacionRouter.post('/delete', async (req,res) => {
     return res.status(400).json({error:'Hubo un error'});
 
   }
+
+});
+
+
+//*Datos para descargar el PDF (se necesita el código que se envió por correo):
+reservacionRouter.get('/pdf/:code', async (req, res) => {
+
+    try{
+
+        const reserva = await Reservacion.findOne({code: String(req.params.code)});
+
+        if(!reserva){
+
+            return res.status(404).json({error:'No se encontraron los datos'});
+
+        }
+
+        return res.status(200).json({ok: true, data: reserva});
+
+    }catch(error){
+
+        return res.status(400).json({error:'Hubo un error'});
+
+    }
 
 });
 
@@ -262,7 +306,7 @@ reservacionRouter.get('/data/:code', async (req,res) => {
 
                     <div class="w-full flex justify-center items-center azul py-3 px-10 rounded-3xl hover:bg-teal-300 cursor-pointer transition ease-in-out delay-150 duration-300">
 
-                    <a href="/descarga-reserva/?id=${reserva.id}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
+                    <a href="/descarga-reserva/?code=${reserva.code}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
 
                     </div>
 
@@ -296,7 +340,7 @@ reservacionRouter.get('/data/:code', async (req,res) => {
 
 
 //*SCANEAR QR Y ACTUALIZAR RESERVACION:
-reservacionRouter.post('/scan', async (req, res) => {
+reservacionRouter.post('/scan', apiAdmin, async (req, res) => {
 
   try{
 

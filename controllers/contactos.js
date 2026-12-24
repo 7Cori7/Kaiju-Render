@@ -1,6 +1,7 @@
 //*CONTROLADOR DE CONTACTANOS:
 const contactosRouter = require('express').Router();
 const transporter = require('../helpers/mailer');
+const { apiAdmin } = require('../middleware/authMiddleware');
 
 
 contactosRouter.post('/', async (request,response) => {
@@ -87,7 +88,7 @@ contactosRouter.post('/', async (request,response) => {
     
 });
 
-contactosRouter.post('/mensaje', async (req,res) => {
+contactosRouter.post('/mensaje', apiAdmin, async (req,res) => {
 
   const {nombre,correo,asunto,cuerpo} = req.body;
 

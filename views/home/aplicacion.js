@@ -267,7 +267,7 @@ horaInput.addEventListener('change', async e => {
     }
 
     //Comparar con BD
-    const lista = await axios.get('/api/reservaciones/lista');
+    const lista = await axios.get('/api/reservaciones/ocupadas', {params: {fecha: fechaInput.value}});
     const list = lista.data.data;
 
     const fecha = fechaInput.value;

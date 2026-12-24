@@ -1,9 +1,10 @@
 //*CONTROLADOR DE VENTAS:
 const ventasRouter = require('express').Router();
 const Venta = require('../models/venta');
+const { apiAdmin, apiSesion } = require('../middleware/authMiddleware');
 
 //*Guardar la venta en la base de datos:
-ventasRouter.post('/', async (req, res) => {
+ventasRouter.post('/', apiAdmin, async (req, res) => {
 
     try{
 
@@ -34,11 +35,11 @@ ventasRouter.post('/', async (req, res) => {
 });
 
 //*Obtener la lista de ventas:
-ventasRouter.get('/lista', async (req, res) => {
+ventasRouter.get('/lista', apiSesion, async (req, res) => {
 
     try{
 
-        const lista = await Venta.find();
+        const lista = await Venta.find(req.admin ? {} : {cliente: req.usuario.id});
 
         return res.status(200).json({ ok: true, data: lista });
 

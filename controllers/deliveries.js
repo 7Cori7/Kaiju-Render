@@ -1,18 +1,18 @@
 //*CONTROLADOR DE PEDIDOS DELIVERY
 const deliveryRouter = require('express').Router();
 const Delivery = require('../models/delivery');
-const User = require('../models/user');
+const { apiCliente, apiAdmin, apiSesion } = require('../middleware/authMiddleware');
 const { v4 } = require('uuid');
 const transporter = require('../helpers/mailer');
 
 //*GUARDAR PEDIDO DELIVERY EN LA BD:
-deliveryRouter.post('/', async (req, res) => {
+deliveryRouter.post('/', apiCliente, async (req, res) => {
 
     try{
 
-        const {pedido, cliente, telefono, destino, total, formaPago, estado, referencia, bolivares} = req.body;
+        const {pedido, telefono, destino, total, formaPago, estado, referencia, bolivares} = req.body;
 
-        if(!pedido || !cliente || !telefono || !destino || !total || !formaPago || !estado){
+        if(!pedido || !telefono || !destino || !total || !formaPago || !estado){
 
             return res.status(400).json({error:'Error! Faltan datos'});
 
@@ -30,9 +30,8 @@ deliveryRouter.post('/', async (req, res) => {
 
             const code = v4();
 
-            const usuario = await User.findOne({_id: cliente});
-
-            console.log(usuario)
+            //El cliente siempre es el de la sesión:
+            const usuario = req.usuario;
 
             const pedidoDelivery = new Delivery({pedido: pedido, cliente: {nombre: usuario.name, correo: usuario.email, id: usuario.id}, telefono: telefono, destino: destino, total: total, formaPago: formaPago, code: code, estado: estado});
 
@@ -160,11 +159,11 @@ deliveryRouter.post('/', async (req, res) => {
 });
 
 //*OBTENER LISTA DE PEDIDOS:
-deliveryRouter.get('/lista', async (req, res) => {
+deliveryRouter.get('/lista', apiSesion, async (req, res) => {
 
     try{
 
-        const lista = await Delivery.find();
+        const lista = await Delivery.find(req.admin ? {} : {'cliente.id': req.usuario.id});
 
         return res.status(200).json({ok: true, data: lista});
 
@@ -177,7 +176,7 @@ deliveryRouter.get('/lista', async (req, res) => {
 });
 
 //*BORRAR EL PEDIDO:
-deliveryRouter.post('/delete', async (req, res) => {
+deliveryRouter.post('/delete', apiAdmin, async (req, res) => {
 
     const {id} = req.body;
 
@@ -194,6 +193,30 @@ deliveryRouter.post('/delete', async (req, res) => {
     }
 
 });
+
+//*Datos para descargar el PDF (se necesita el código que se envió por correo):
+deliveryRouter.get('/pdf/:code', async (req, res) => {
+
+    try{
+
+        const pedido = await Delivery.findOne({code: String(req.params.code)});
+
+        if(!pedido){
+
+            return res.status(404).json({error:'No se encontraron los datos'});
+
+        }
+
+        return res.status(200).json({ok: true, data: pedido});
+
+    }catch(error){
+
+        return res.status(400).json({error:'Hubo un error'});
+
+    }
+
+});
+
 
 //*Datos QR:
 deliveryRouter.get('/data/:code', async (req, res) => {
@@ -247,7 +270,7 @@ deliveryRouter.get('/data/:code', async (req, res) => {
 
                             <div class="w-full flex justify-center items-center azul py-3 px-10 rounded-3xl hover:bg-teal-300 cursor-pointer transition ease-in-out delay-150 duration-300">
 
-                            <a href="/descarga-delivery/?id=${pedido.id}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
+                            <a href="/descarga-delivery/?code=${pedido.code}" class="text-white flex md:text-xl QR">Descargar PDF</a> 
 
                             </div>
 
@@ -283,7 +306,7 @@ deliveryRouter.get('/data/:code', async (req, res) => {
 
 
 //*SCANEAR QR Y ACTUALIZAR PEDIDO:
-deliveryRouter.post('/scan', async (req, res) => {
+deliveryRouter.post('/scan', apiAdmin, async (req, res) => {
 
     try{
 
