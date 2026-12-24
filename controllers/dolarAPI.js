@@ -1,16 +1,20 @@
 const dolarApiRouter = require('express').Router();
-const dolar = require("consulta-dolar-venezuela");
+const axios = require('axios');
 
 dolarApiRouter.get('/monitor-dolar', async (req, res) => {
 
     try{
 
-        let tasaDolar = await dolar.getMonitor("EnParaleloVzla", "price", false);
+        //Tasa oficial (BCV):
+        const { data } = await axios.get('https://ve.dolarapi.com/v1/dolares/oficial', { timeout: 5000 });
 
-        return res.status(200).json({ ok: true, data: tasaDolar });
+        if(!(data.promedio > 0)) throw new Error('Tasa no disponible');
+
+        return res.status(200).json({ ok: true, data: { bcv: { price: data.promedio } } });
 
     }catch(error){
 
+        console.log(error.message);
         return res.status(400).json({error:'Hubo un error'});
 
     }

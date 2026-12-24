@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const app = express();
-const mongoose = require('mongoose');
 const path = require('path');
 
 //Routers:
@@ -19,19 +18,11 @@ const dolarApiRouter = require('./controllers/dolarAPI');
 
 
 const { requireAuth, adminAuth, pedidoAuth } = require('./middleware/authMiddleware');
+const { requireDB } = require('./helpers/db');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 
-
-(async()=>{
-    try{
-        await mongoose.connect(process.env.MONGO_URI);
-        console.log('Te has conectado a MongoDB')
-    }catch(error){
-        console.log(error)
-    }
-})();
 
 
 //*MIDDLEWARE:
@@ -98,16 +89,16 @@ app.use('/scanner-P', adminAuth, express.static(path.resolve('views', 'admin', '
 
 
 //*Rutas de Backend:
-app.use('/api/bares', baresRouter);
-app.use('/api/deliveries', deliveryRouter);
-app.use('/api/pickups', pickupRouter);
-app.use('/api/reservaciones', reservacionRouter);
-app.use('/api/users', usersRouter);
-app.use('/api/menus', menuRouter);
+app.use('/api/bares', requireDB, baresRouter);
+app.use('/api/deliveries', requireDB, deliveryRouter);
+app.use('/api/pickups', requireDB, pickupRouter);
+app.use('/api/reservaciones', requireDB, reservacionRouter);
+app.use('/api/users', requireDB, usersRouter);
+app.use('/api/menus', requireDB, menuRouter);
 app.use('/api/contactos', contactosRouter);
 app.use('/api/pedidos', pedidosRouter);
 app.use('/api/orders', ordersRouter);
-app.use('/api/ventas', ventasRouter);  
+app.use('/api/ventas', requireDB, ventasRouter);  
 app.use('/api/tasa', dolarApiRouter);
 
 module.exports = app;
