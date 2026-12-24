@@ -9,10 +9,10 @@ const btnRegistro = document.querySelector('#registro-btn');
 
 //* VALIDAMOS LOS CAMPOS CON REGEX:
 
-const nameVal = /^[A-Z]{1}[a-zA-Z\s\S]+( [A-Z]{1}[a-zA-Z\s\S]+)?$/g;
-const emailVal = /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/g
+const nameVal = /^[A-Z]{1}[a-zA-Z\s\S]+( [A-Z]{1}[a-zA-Z\s\S]+)?$/;
+const emailVal = /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/
 
-const passwordVal = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z])(?=.*[!#$%&'*.+/=?^_`{|}~-]).{8,16}$/gm
+const passwordVal = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z])(?=.*[!#$%&'*.+/=?^_`{|}~-]).{8,16}$/m
 
 let valname = false;
 let valemail = false;

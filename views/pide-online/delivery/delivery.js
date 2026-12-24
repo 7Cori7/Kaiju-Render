@@ -480,7 +480,7 @@ const telDelivery = document.querySelector('#tel-delivery-input');
 const mapa = document.querySelector('#map');
 const deliveryBtn = document.querySelector('#confirmar-delivery');
 
-const textoVal = /^[\s\S]{1,200}$/g;
+const textoVal = /^[\s\S]{1,200}$/;
 const telVal = /(?:^[0]?[1-9]{2}|^[0]?[1-9]{2}?)[9]?[1-9]\d{3}?\d{4}$/;
 
 deliveryBtn.disabled = true;

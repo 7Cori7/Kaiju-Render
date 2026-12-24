@@ -9,10 +9,10 @@ const enviarBtn = document.querySelector('#enviar-formulario');
 
 
 
-const nameVal = /^[A-Z]{1}[a-zA-Z\s\S]+( [A-Z]{1}[a-zA-Z\s\S]+)?$/g;
-const emailVal = /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/g;
-const asuntoVal = /^[\s\S]{1,80}$/g;
-const textoVal = /^[\s\S]{1,200}$/g;
+const nameVal = /^[A-Z]{1}[a-zA-Z\s\S]+( [A-Z]{1}[a-zA-Z\s\S]+)?$/;
+const emailVal = /[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?/;
+const asuntoVal = /^[\s\S]{1,80}$/;
+const textoVal = /^[\s\S]{1,200}$/;
 
 let valname = false;
 let valemail = false;
